@@ -1,0 +1,55 @@
+seed: 42
+output_dir: "./outputs/part2_noise_sweep"
+noise_levels: [0.0, 0.05, 0.15, 0.30]
+strategies: ["uniform"]
+
+data:
+  dataset: "cifar10"
+  data_root: "./data"
+  img_size: 128
+  grid_size: 16
+  num_train_samples: 2048
+  num_eval_samples: 256
+  batch_size: 32
+  num_workers: 2
+
+tokenizer:
+  try_pretrained: false
+  pretrained_repo: "CompVis/ldm-vqgan-f8"
+  vocab_size: 256
+  latent_dim: 128
+  beta: 0.25
+  use_residual: true
+  vq_epochs: 6
+  vq_lr: 0.001
+  vq_weight_decay: 0.0001
+
+model:
+  embed_dim: 256
+  num_heads: 4
+  num_layers: 4
+  ffn_mult: 4
+  dropout: 0.1
+  tie_weights: false
+
+ncl:
+  noise_level: 0.15
+  strategy: "uniform"
+  schedule: "constant"
+
+training:
+  epochs: 8
+  lr: 0.0003
+  min_lr: 0.00003
+  weight_decay: 0.01
+  warmup_epochs: 1
+  grad_clip: 1.0
+  use_amp: true
+
+evaluation:
+  prompt_len: 32
+  num_eval_batches: 4
+  num_gen_samples: 64
+  temperature: 0.85
+  top_k: 25
+  top_p: 0.95
