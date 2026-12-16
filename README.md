@@ -51,12 +51,3 @@ Every $128\times128$ image is compressed by an $8\times$ spatial tokenizer into 
 | **Pillar A: xAR Baseline Suite** | `token`, `token_ncl`, `nextx_c1`, `nextx_c2`, `nextx_c2_ncl`, `nextx_c2_regress`, `nextx_c4` | Discrete tokens (CE) vs. continuous cells $c \in \{1,2,4\}$ (Flow-Matching & MSE) | Continuous Gaussian context noise (`nextx_c2_ncl`) & discrete baseline noise (`token_ncl`) |
 | **Pillar B: Discrete TokenAR + NCL** *(this branch)* | `FastDiscreteVQVAE` + 4-Layer `DiscreteCausalAR` | $16\times16$ discrete codebook IDs ($V=256$), Cross-Entropy | In-vocabulary discrete token swaps (`uniform`, `[MASK]`, $L_2$ `nearest`), $p \in [0.00, 0.30]$ |
 | **Pillar C: Scaled LlamaGen-B + NCL** | Pretrained VQ Tokenizer + `LlamaGen-B` (RMSNorm, SwiGLU, 2D RoPE, KV-Cache) | Discrete codebook IDs, Cross-Entropy | Continuous xAR-style Gaussian interpolation $F = (1-t)X + t\epsilon$ on token embeddings |
-
----
-
-## 4. Branch Overview: `ncl_discrete_autoregression`
-
-This branch (`ncl_discrete_autoregression`) contains the complete, modular PyTorch codebase for **Pillar B**: Stage-1 VQ-VAE discrete tokenization, Stage-2 causal Transformer training with Discrete NCL, multi-metric rollout evaluation, plotting, and unit tests.
-
-```bash
-git checkout ncl_discrete_autoregression
