@@ -78,8 +78,8 @@ colab ssh -s llamagen                 # add --identity ~/.ssh/<key> if it isn't 
 Moving files between your laptop and the VM:
 
 ```bash
-colab upload   -s llamagen ./LlamaGen_NCL/autoregressive/models/gpt.py /content/drive/MyDrive/cs682/682_final_project/LlamaGen_NCL/autoregressive/models/gpt.py
-colab download -s llamagen /content/drive/MyDrive/cs682/682_final_project/LlamaGen_NCL/sample_c2i.png ./sample_c2i.png
+colab upload   -s llamagen ./LlamaGen_NCL/autoregressive/models/gpt.py /content/...<your path>.../LlamaGen_NCL/autoregressive/models/gpt.py
+colab download -s llamagen /content/...<your path>.../LlamaGen_NCL/sample_c2i.png ./sample_c2i.png
 ```
 
 ### On the VM
@@ -87,7 +87,7 @@ colab download -s llamagen /content/drive/MyDrive/cs682/682_final_project/LlamaG
 The project lives on Google Drive, so it survives VM resets. All commands below assume:
 
 ```bash
-export PROJECT=/content/drive/MyDrive/cs682/682_final_project
+export PROJECT=/content/...<your path>.../682_final_project/llamagen_ncl_experiment
 # $PROJECT/LlamaGen_NCL and $PROJECT/evaluation_scripts are the two folders of this repo
 
 cd $PROJECT/LlamaGen_NCL
@@ -151,18 +151,27 @@ torchrun --nproc_per_node=1 autoregressive/train/extract_codes_c2i.py \
 
 Both runs use the same settings: GPT-B, 100 epochs, global batch 32, fp16, 2 workers. That works out to 9,469 images ÷ 32 ≈ **295 steps/epoch**, or about 29.5k steps in total. Training runs in the background with `nohup`, so a dropped SSH connection doesn't kill it.
 
+### Set Up 
+If it is not already set up, use this command to set up folders to support training run 
+
+```bash
+mkdir -p "$PROJECT/llamagen_run" "$PROJECT/llamagen_run/baseline" "$PROJECT/llamagen_run/ncl" \
+         "$PROJECT/llamagen_run/baseline/llamagen_ckpt"  "$PROJECT/llamagen_run/ncl/llamagen_ckpt" \
+         "$PROJECT/llamagen_run/baseline/logs" "$PROJECT/llamagen_run/ncl/logs"
+```
+
 ### Baseline (no NCL)
 
 ```bash
 nohup torchrun --nproc_per_node=1 autoregressive/train/train_c2i.py \
-  --cloud-save-path $PROJECT/llamagen_ckpt \
+  --cloud-save-path $PROJECT/llamagen_run/baseline/llamagen_ckpt \
   --code-path $PROJECT/imagenette_codes_c2i_flip_ten_crop \
   --image-size 256 --gpt-model GPT-B --epochs 100 \
   --mixed-precision fp16 --global-batch-size 32 --num-workers 2 \
-  --ckpt-every 1000 \
-  > $PROJECT/logs/train.log 2>&1 &
+  --ckpt-every 3000 \
+  > $PROJECT/llamagen_run/baseline/logs/train.log 2>&1 &
 
-tail -f $PROJECT/logs/train.log
+tail -f $PROJECT/llamagen_run/baseline/logs/train.log
 ```
 
 ### NCL
@@ -171,13 +180,13 @@ The command is the same as the baseline plus `--ncl --ncl-max-t 0.5`, and it wri
 
 ```bash
 nohup torchrun --nproc_per_node=1 autoregressive/train/train_c2i.py \
-  --cloud-save-path $PROJECT/llamagen_ncl_run_2/llamagen_ckpt \
+  --cloud-save-path $PROJECT/llamagen/ncl/llamagen_ckpt \
   --code-path $PROJECT/imagenette_codes_c2i_flip_ten_crop \
   --image-size 256 --gpt-model GPT-B --epochs 100 \
   --mixed-precision fp16 --global-batch-size 32 --num-workers 2 \
   --ckpt-every 3000 \
   --ncl --ncl-max-t 0.5 \
-  > $PROJECT/llamagen_ncl_run_2/logs/train.log 2>&1 &
+  > $PROJECT/llamagen/ncl/logs/train.log 2>&1 &
 ```
 
 > Put the `>` redirect on its own line after a trailing `\`. If you write `--ncl-max-t 0.5 \  >log`, with spaces after the backslash, the line continuation breaks.
@@ -193,7 +202,7 @@ Each launch creates a new timestamped folder:
 A local copy is also written to `LlamaGen_NCL/results/<NNN>-GPT-B/checkpoints/` unless you pass `--no-local-save`. Find the newest checkpoint with:
 
 ```bash
-ls -lt $PROJECT/llamagen_ckpt/*/*-GPT-B/checkpoints/
+ls -lt $PROJECT/llamagen_run/<baseline or ncl>/llamagen_ckpt/*/*-GPT-B/checkpoints/
 ```
 
 ### Resuming after a broken pipe or VM reset
@@ -259,7 +268,7 @@ python3 $PROJECT/evaluation_scripts/eval_rollout.py \
   --val-codes $PROJECT/imagenette_val_codes \
   --vq-ckpt $PROJECT/LlamaGen_NCL/pretrained_models/vq_ds16_c2i.pt \
   --seed 0 \
-  > $PROJECT/llamagen_ncl_run_2/logs/eval_ncl.log 2>&1 &
+  > $PROJECT/llamagen_run/ncl/logs/eval_ncl.log 2>&1 &
 ```
 
 - The first printed line should say `baseline model` or `NCL model`. Check that it matches the checkpoint.
@@ -274,13 +283,13 @@ python3 $PROJECT/evaluation_scripts/eval_rollout.py \
 ```bash
 # one run
 python3 $PROJECT/evaluation_scripts/plot_loss.py \
-  $PROJECT/logs/train.log $PROJECT/logs/train_resume.log \
+  $PROJECT/llamagen_run/baseline/logs/train.log\
   -o $PROJECT/results/baseline_loss.png --steps-per-epoch 295
 
 # baseline vs NCL on one plot
 python3 $PROJECT/evaluation_scripts/plot_loss.py \
-  --run baseline $PROJECT/logs/train.log $PROJECT/logs/train_resume.log \
-  --run NCL $PROJECT/llamagen_ncl_run_2/logs/train.log $PROJECT/llamagen_ncl_run_2/logs/train_2.log \
+  --run baseline $PROJECT/llamagen_run/baseline/logs/train.log \
+  --run NCL $PROJECT/llamagen_run/ncl/logs/train.log \
   -o $PROJECT/results/loss_comparison.png --steps-per-epoch 295
 ```
 
@@ -296,10 +305,10 @@ python3 $PROJECT/evaluation_scripts/plot_eval.py \
 
 ## 5. Results
 
-| Model | Clean-FID ↓ (5k, cfg 2.0) | PPL ↓| Exposure gap NLL ↓ (k=64) |
-|---|---|---|---|---|
-| Baseline GPT-B | **38.22** | **5487.0** | **2.1864** |
-| NCL GPT-B (max t = 0.5) | **40.99** | **5114.3** | **2.1818**|
+| Model | Clean-FID ↓ (5k, cfg 2.0) | PPL ↓ | Exposure gap NLL ↓ (k=64) |
+|---|---|---|---|
+| Baseline GPT-B | **38.22** | 5487.0 | 2.1864 |
+| NCL GPT-B (max t = 0.5) | 40.99 | **5114.3** | **2.1818** |
 
 ---
 
@@ -307,7 +316,7 @@ python3 $PROJECT/evaluation_scripts/plot_eval.py \
 
 On Drive, under `$PROJECT`:
 
-- **Final checkpoints.** Baseline: `llamagen_baseline/0029000.pt`. NCL: `llamagen_ncl_run_2/.../0029500.pt` (path in the table above). Intermediate checkpoints are nice to have.
+- **Final checkpoints.** Baseline: `llamagen_run/baseline/.../0029000.pt`. NCL: `llamagen_run/ncl/.../0029500.pt` Intermediate checkpoints are nice to have.
 - **Training logs.** Baseline: `logs/train.log` and `logs/train_resume.log`. NCL: `llamagen_ncl_run_2/logs/train.log` and `train_2.log`.
 - **Extracted codes.** `imagenette_codes_c2i_flip_ten_crop/` and `imagenette_val_codes/`. Compress with `tar -czf <name>.tgz <name>` before downloading.
 - **Results.** `results/`, `samples/`, `fid_ref/`.
