@@ -1,0 +1,28 @@
+[
+  {
+    "noise_level": 0.0,
+    "tf_loss": 1.3784849643707275,
+    "perplexity": 3.9688840694646736,
+    "rollout_drift_mean": 0.8294503092765808,
+    "rollout_drift_final": 0.84375,
+    "rollout_top1_acc": 0.1817452609539032,
+    "rollout_top5_acc": 0.573416605591774,
+    "tokens_per_sec": 2321.1244920232207,
+    "rollout_ms_per_batch_item": 96.50494868749982,
+    "Approx-FD (fallback)": 19.065162658691406,
+    "model": "Baseline (noise=0.0)"
+  },
+  {
+    "noise_level": 0.15,
+    "tf_loss": 1.3795904517173767,
+    "perplexity": 3.9732740466688266,
+    "rollout_drift_mean": 0.8351353406906128,
+    "rollout_drift_final": 0.84375,
+    "rollout_top1_acc": 0.1717355027794838,
+    "rollout_top5_acc": 0.5476771891117096,
+    "tokens_per_sec": 2310.8012401869437,
+    "rollout_ms_per_batch_item": 96.9360739921874,
+    "Approx-FD (fallback)": 40.10868835449219,
+    "model": "Discrete NCL (noise=0.15)"
+  }
+]
