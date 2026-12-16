@@ -1,0 +1,9 @@
+torch>=2.1
+torchvision>=0.16
+numpy
+matplotlib
+Pillow
+tqdm
+# Needed only for FID / Inception Score in evaluate.py
+torchmetrics>=1.0
+torch-fidelity
