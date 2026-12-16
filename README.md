@@ -1,3 +1,0 @@
-# LlamaGen + NCL 
-
-

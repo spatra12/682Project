@@ -1,2 +1,0 @@
-export PYTHONPATH=/content/drive/MyDrive/cs682/682_final_project/LlamaGen_NCL
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
