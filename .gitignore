@@ -1,8 +1,0 @@
-﻿/pillar-a-xar-baseline/__pycache__/
-/pillar-a-xar-baseline/*.py[cod]
-/pillar-a-xar-baseline/.venv/
-/pillar-a-xar-baseline/data/
-/pillar-a-xar-baseline/runs/
-/pillar-a-xar-baseline/runs_smoke/
-/pillar-a-xar-baseline/*.pt
-/pillar-a-xar-baseline/*.pth
